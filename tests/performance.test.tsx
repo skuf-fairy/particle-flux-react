@@ -70,7 +70,7 @@ describe('frame metrics', () => {
 
 function comparisonFixture() {
   const controller = { current: {
-    isEmitActive: vi.fn(() => true), getParticlesCount: vi.fn(() => 1000),
+    isPlaying: vi.fn(() => true), getParticlesCount: vi.fn(() => 1000),
   } as unknown as ParticleEmitterHandle };
   const host = document.createElement('div'); host.append(document.createElement('canvas'));
   const hook = renderHook(() => useCanvasBenchmark(controller, host), { wrapper: StrictMode });
@@ -84,7 +84,7 @@ describe('Canvas load benchmark', () => {
     {
       const config = benchmarkConfig(f.result.current.run!);
       expect(config.emitterConfig.maxParticles).toBe(1000);
-      expect(config.emitterConfig.spawnParticlesPerWave).toBe(1000);
+      expect(config.emitterConfig.particlesPerWave).toBe(1000);
       expect(config.particleConfig.lifeTime).toEqual({ value: Infinity });
       frame(2000); // initialization is excluded
       expect(f.result.current.phase).toBe('warmup');

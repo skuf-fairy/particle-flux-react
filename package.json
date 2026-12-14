@@ -45,8 +45,11 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p tsconfig.demo.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "benchmark:core": "node scripts/benchmark-core.mjs",
+    "benchmark:canvas": "node scripts/benchmark-canvas.mjs",
     "check": "npm run typecheck && npm test && npm run build",
     "test:package": "npm run build && node scripts/check-package.mjs",
+    "test:next": "npm run build && node scripts/check-next.mjs",
     "prepack": "npm run typecheck && npm test && npm run test:package"
   },
   "keywords": [
@@ -59,7 +62,7 @@
     "react-hook"
   ],
   "dependencies": {
-    "particle-flux": "2.0.0"
+    "particle-flux": "3.0.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0"

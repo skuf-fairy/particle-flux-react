@@ -37,20 +37,26 @@ export function useParticleEmitterController<View extends ViewParticle>(
       try { fn(emitter.current); } finally { draw.current?.(); }
     };
     return {
-      start: () => command((e) => e.startEmit()),
-      pause: () => command((e) => e.pauseEmit()),
-      resume: () => command((e) => e.resumeEmit()),
-      stop: () => command((e) => e.stopEmit()),
+      play: () => command((e) => e.play()),
+      start: () => command((e) => e.play()),
+      pause: () => command((e) => e.pause()),
+      resume: () => command((e) => e.resume()),
+      stop: () => command((e) => e.stop()),
+      stopEmission: () => command((e) => e.stopEmission()),
       restart: () => command((e) => e.restart()),
       emitOnce: (count) => command((e) => e.emitOnce(count)),
       emitWave: () => command((e) => e.emitWave()),
       clean: () => command((e) => e.clean()),
       getParticlesCount: () => emitter.current?.getParticlesCount() ?? 0,
-      isEmitActive: () => emitter.current?.isEmitActive() ?? false,
+      isPlaying: () => emitter.current?.isPlaying() ?? false,
+      isEmitActive: () => emitter.current?.isPlaying() ?? false,
     };
   }, []);
 
-  const { viewContainer, seed, random, maxCatchUpWaves } = props;
+  const { viewContainer, seed, random, maxCatchUpWaves, maxCatchUpParticles, maxPoolSize } = props;
+  // Keep the core's snapshot/event allocation disabled when no subscriber exists.
+  const hasBirthCallback = props.onParticleBirth !== undefined;
+  const hasDeathCallback = props.onParticleDeath !== undefined;
   useEffect(() => {
     const initial = committed.current;
     const config = snapshot(initial.config);
@@ -62,9 +68,11 @@ export function useParticleEmitterController<View extends ViewParticle>(
         initial.viewFactory,
         { ...config, emitterConfig: { ...config.emitterConfig, autoStart: false } },
         {
-          seed, random, maxCatchUpWaves, ticker,
+          seed, random, maxCatchUpWaves, maxCatchUpParticles, maxPoolSize, ticker,
           onStartEmit: () => committed.current.onStartEmit?.(),
           onStopEmit: () => committed.current.onStopEmit?.(),
+          onParticleBirth: hasBirthCallback ? (event) => committed.current.onParticleBirth?.(event) : undefined,
+          onParticleDeath: hasDeathCallback ? (event) => committed.current.onParticleDeath?.(event) : undefined,
         },
       );
     } catch (error) {
@@ -86,15 +94,16 @@ export function useParticleEmitterController<View extends ViewParticle>(
       renderer?.render();
     };
     try {
-      if (config.emitterConfig.autoStart !== false) instance.startEmit();
-      if (initial.paused) instance.pauseEmit();
+      if (config.emitterConfig.autoStart !== false) instance.play();
+      if (initial.paused) instance.pause();
       renderer?.render();
     } catch (error) {
       cleanup();
       throw error;
     }
     return cleanup;
-  }, [viewContainer, seed, random, maxCatchUpWaves, renderer]);
+  }, [viewContainer, seed, random, maxCatchUpWaves, maxCatchUpParticles, maxPoolSize,
+    hasBirthCallback, hasDeathCallback, renderer]);
 
   useEffect(() => {
     const instance = emitter.current;
@@ -114,8 +123,8 @@ export function useParticleEmitterController<View extends ViewParticle>(
     }
     const paused = props.paused ?? false;
     if (previous.paused !== paused) {
-      if (paused) instance.pauseEmit();
-      else instance.resumeEmit();
+      if (paused) instance.pause();
+      else instance.resume();
       previous.paused = paused;
     }
     draw.current?.();

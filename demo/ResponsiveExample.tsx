@@ -52,11 +52,11 @@ export function ResponsiveExample({ enabled }: { enabled: boolean }) {
       {enabled && <ParticleEmitter width={width} height={height} paused={paused} seed={42}
         particle={{ image: ['./particles/star.svg', './particles/heart.svg', './particles/diamond.svg'] }}
         config={{
-          emitterConfig: { spawnInterval: 60, spawnParticlesPerWave: 2, maxParticles: 80 },
+          emitterConfig: { spawnInterval: 60, particlesPerWave: 2, maxParticles: 80 },
           particleConfig: {
             lifeTime: { value: 2400 }, spawnPosition: { x: size.width / 2, y: size.height * 0.7 },
-            direction: { minAngle: -150, maxAngle: -30 }, speed: { timelapses: [{ time: 0, value: 1.2 }] },
-            alpha: { timelapses: [{ time: 0, value: 1 }, { time: 100, value: 0 }] },
+            direction: { minAngle: -150, maxAngle: -30 }, speed: { keys: [{ lifePercent: 0, value: 72 }] },
+            alpha: { keys: [{ lifePercent: 0, value: 1 }, { lifePercent: 100, value: 0 }] },
           },
         }} />}
     </div></div>

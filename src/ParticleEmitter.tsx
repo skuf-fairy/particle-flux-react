@@ -6,19 +6,32 @@ import { createCanvasRenderer } from './canvasRenderer';
 import type { CanvasRenderer } from './canvasRenderer';
 import { particleImageSources } from './particleImage';
 import { readSurfaceSize, watchSurfaceSize } from './surfaceSize';
+import { createDeferredHandle } from './deferredHandle';
 import type { ParticleEmitterHandle, ParticleEmitterProps, UseParticleEmitterOptions } from './types';
 
-const Driver = forwardRef(function Driver({ options, renderer }: {
+function Driver({ options, renderer, controller }: {
   options: UseParticleEmitterOptions; renderer?: EmitterRenderer;
-}, ref: Ref<ParticleEmitterHandle>) {
+  controller: ReturnType<typeof createDeferredHandle>;
+}) {
   const handle = useParticleEmitterController(options, renderer);
-  useImperativeHandle(ref, () => handle, [handle]);
+  const connect = useMemo(() => controller.createConnection(handle), [controller, handle]);
+  // The hook's setup effect runs first, so queued commands reach a live core.
+  useEffect(connect, [connect]);
   return null;
-});
+}
 
 export const ParticleEmitter = forwardRef(function ParticleEmitter(
   props: ParticleEmitterProps, ref: Ref<ParticleEmitterHandle>,
 ) {
+  const controller = useMemo(createDeferredHandle, []);
+  useImperativeHandle(ref, () => {
+    controller.activate();
+    return controller.handle;
+  }, [controller]);
+  useEffect(() => {
+    controller.activate();
+    return () => controller.dispose();
+  }, [controller]);
   const { width = 600, height = 400, pixelRatio, particle = {}, className, style } = props;
   for (const dimension of [width, height]) {
     if (typeof dimension === 'number' ? !Number.isFinite(dimension) || dimension < 0 : !dimension.trim()) {
@@ -92,6 +105,6 @@ export const ParticleEmitter = forwardRef(function ParticleEmitter(
     <div ref={setContainer} className={className} style={containerStyle} aria-hidden="true" data-particle-renderer="canvas">
       <canvas ref={setDrawingSurface} style={drawingStyle} />
     </div>
-    {adapter && factory && <Driver ref={ref} options={{ ...props, config, viewContainer: adapter.viewContainer, viewFactory: factory }} renderer={adapter.animation} />}
+    {adapter && factory && <Driver controller={controller} options={{ ...props, config, viewContainer: adapter.viewContainer, viewFactory: factory }} renderer={adapter.animation} />}
   </>;
 });

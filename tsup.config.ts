@@ -5,6 +5,8 @@ export default defineConfig({
   format: ['esm', 'cjs'],
   target: 'es2020',
   platform: 'browser',
+  // Preserve the App Router client boundary in both bundled runtime formats.
+  banner: { js: "'use client';" },
   dts: true,
   sourcemap: true,
   clean: true,

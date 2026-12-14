@@ -8,11 +8,11 @@ export class RenderTicker implements ITicker {
   private previous: number | null = null;
   private frame: number | undefined;
   private generation = 0;
-  private callback: (elapsedDelta: number, deltaMS: number) => void = () => {};
+  private callback: (deltaMS: number) => void = () => {};
 
   constructor(private readonly owner: Window, private readonly draw: () => void) {}
   get FPS(): number { return this.deltaMS > 0 ? 1000 / this.deltaMS : 0; }
-  setCallback(callback: (elapsedDelta: number, deltaMS: number) => void): void { this.callback = callback; }
+  setCallback(callback: (deltaMS: number) => void): void { this.callback = callback; }
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -23,7 +23,7 @@ export class RenderTicker implements ITicker {
       this.previous = time;
       this.elapsedDelta = this.deltaMS / (1000 / 60);
       try {
-        if (this.deltaMS > 0) this.callback(this.elapsedDelta, this.deltaMS);
+        if (this.deltaMS > 0) this.callback(this.deltaMS);
         this.draw();
       } catch (error) {
         this.stop();

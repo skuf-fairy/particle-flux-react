@@ -1,0 +1,151 @@
+{
+  "browser": "158.0.4370.45",
+  "calls": {
+    "setTransform": 1980199,
+    "clearRect": 100,
+    "drawImage": 1980000
+  },
+  "totalSamples": 3238,
+  "topFunctions": [
+    {
+      "name": "setTransform",
+      "url": "",
+      "line": 0,
+      "samples": 1256,
+      "selfPercent": 38.789376158122295
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "line": 0,
+      "samples": 854,
+      "selfPercent": 26.374305126621373
+    },
+    {
+      "name": "CanvasRenderingContext2D.<computed>",
+      "url": "",
+      "line": 6,
+      "samples": 281,
+      "selfPercent": 8.678196417541692
+    },
+    {
+      "name": "(idle)",
+      "url": "",
+      "line": 0,
+      "samples": 252,
+      "selfPercent": 7.782581840642372
+    },
+    {
+      "name": "(program)",
+      "url": "",
+      "line": 0,
+      "samples": 160,
+      "selfPercent": 4.941321803582459
+    },
+    {
+      "name": "setTransform",
+      "url": "",
+      "line": 0,
+      "samples": 119,
+      "selfPercent": 3.675108091414453
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "line": 0,
+      "samples": 82,
+      "selfPercent": 2.53242742433601
+    },
+    {
+      "name": "g",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 78,
+      "selfPercent": 2.4088943792464486
+    },
+    {
+      "name": "t",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 29,
+      "selfPercent": 0.8956145768993206
+    },
+    {
+      "name": "update",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 29,
+      "selfPercent": 0.8956145768993206
+    },
+    {
+      "name": "CanvasRenderingContext2D.<computed>",
+      "url": "",
+      "line": 6,
+      "samples": 27,
+      "selfPercent": 0.8338480543545398
+    },
+    {
+      "name": "f",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 26,
+      "selfPercent": 0.8029647930821495
+    },
+    {
+      "name": "(garbage collector)",
+      "url": "",
+      "line": 0,
+      "samples": 6,
+      "selfPercent": 0.1852995676343422
+    },
+    {
+      "name": "get ready",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 5,
+      "selfPercent": 0.15441630636195183
+    },
+    {
+      "name": "r.current",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 5,
+      "selfPercent": 0.15441630636195183
+    },
+    {
+      "name": "g",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 5,
+      "selfPercent": 0.15441630636195183
+    },
+    {
+      "name": "save",
+      "url": "",
+      "line": 0,
+      "samples": 2,
+      "selfPercent": 0.06176652254478073
+    },
+    {
+      "name": "i",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 2,
+      "selfPercent": 0.06176652254478073
+    },
+    {
+      "name": "get ready",
+      "url": "http://127.0.0.1:4173/assets/index-DzjfYaR2.js",
+      "line": 9,
+      "samples": 2,
+      "selfPercent": 0.06176652254478073
+    },
+    {
+      "name": "",
+      "url": "",
+      "line": 0,
+      "samples": 2,
+      "selfPercent": 0.06176652254478073
+    }
+  ]
+}

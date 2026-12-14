@@ -1,0 +1,116 @@
+{
+  "version": "2.1.0",
+  "recordedAt": "2026-11-28T18:10:00.563Z",
+  "browser": "158.0.4370.45",
+  "playwright": "1.65.1",
+  "headless": true,
+  "viewport": {
+    "width": 1440,
+    "height": 1400
+  },
+  "deviceScaleFactor": 1,
+  "warmupMS": 1000,
+  "durationMS": 5000,
+  "repetitions": 3,
+  "results": [
+    {
+      "count": 1000,
+      "repetition": 1,
+      "scene": "1012 × 640 / 1",
+      "fps": 143.9,
+      "averageMS": 6.95,
+      "p95MS": 7.1,
+      "slowFramesPercent": 0,
+      "frames": 720,
+      "nodes": 2
+    },
+    {
+      "count": 1000,
+      "repetition": 2,
+      "scene": "1012 × 640 / 1",
+      "fps": 143.9,
+      "averageMS": 6.95,
+      "p95MS": 7.1,
+      "slowFramesPercent": 0,
+      "frames": 720,
+      "nodes": 2
+    },
+    {
+      "count": 1000,
+      "repetition": 3,
+      "scene": "1012 × 640 / 1",
+      "fps": 143.9,
+      "averageMS": 6.95,
+      "p95MS": 7.1,
+      "slowFramesPercent": 0,
+      "frames": 720,
+      "nodes": 2
+    },
+    {
+      "count": 10000,
+      "repetition": 1,
+      "scene": "1012 × 640 / 1",
+      "fps": 50.9,
+      "averageMS": 19.63,
+      "p95MS": 27.8,
+      "slowFramesPercent": 2.7,
+      "frames": 255,
+      "nodes": 2
+    },
+    {
+      "count": 10000,
+      "repetition": 2,
+      "scene": "1012 × 640 / 1",
+      "fps": 50.3,
+      "averageMS": 19.89,
+      "p95MS": 27.9,
+      "slowFramesPercent": 3.6,
+      "frames": 252,
+      "nodes": 2
+    },
+    {
+      "count": 10000,
+      "repetition": 3,
+      "scene": "1012 × 640 / 1",
+      "fps": 50.6,
+      "averageMS": 19.76,
+      "p95MS": 27.9,
+      "slowFramesPercent": 3.9,
+      "frames": 254,
+      "nodes": 2
+    },
+    {
+      "count": 20000,
+      "repetition": 1,
+      "scene": "1012 × 640 / 1",
+      "fps": 25,
+      "averageMS": 40.04,
+      "p95MS": 62.6,
+      "slowFramesPercent": 80.8,
+      "frames": 125,
+      "nodes": 2
+    },
+    {
+      "count": 20000,
+      "repetition": 2,
+      "scene": "1012 × 640 / 1",
+      "fps": 24.3,
+      "averageMS": 41.08,
+      "p95MS": 62.6,
+      "slowFramesPercent": 84.4,
+      "frames": 122,
+      "nodes": 2
+    },
+    {
+      "count": 20000,
+      "repetition": 3,
+      "scene": "1012 × 640 / 1",
+      "fps": 23.5,
+      "averageMS": 42.59,
+      "p95MS": 76.4,
+      "slowFramesPercent": 90.7,
+      "frames": 118,
+      "nodes": 2
+    }
+  ]
+}

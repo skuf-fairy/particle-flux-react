@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+for (const file of ['dist/index.js', 'dist/index.cjs']) {
+  assert.match(readFileSync(join(root, file), 'utf8'), /^\s*(['"])use client\1;/,
+    `${file} must retain the App Router client boundary as its first directive`);
+}
 const npmCLI = process.env.npm_execpath;
 assert(npmCLI, 'Run this check through npm run test:package');
 const artifacts = join(root, '.artifacts');
@@ -45,16 +49,21 @@ try {
 import { createElement, createRef } from 'react';
 import { DEFAULT_PARTICLE_IMAGE, ParticleEmitter, useParticleEmitter } from 'particle-flux-react';
 import type { ParticleEmitterProps, ParticleEmitterHandle, ParticleAppearance, ParticleImageMode, UseParticleEmitterOptions } from 'particle-flux-react';
-import type { ViewParticle } from 'particle-flux';
+import type { ParticleEmitterConfig, ViewParticle } from 'particle-flux';
 interface View extends ViewParticle { custom: string }
-const config = { emitterConfig: {}, particleConfig: {} };
+const config = {
+  emitterConfig: { particlesPerWave: 3, startDelay: 100, emissionDuration: 1000, particleSpawnChance: 80 },
+  particleConfig: { speed: { keys: [{ lifePercent: 0, value: 120 }],
+    randomBetween: { keys: [{ lifePercent: 0, value: 240 }] } } },
+} satisfies ParticleEmitterConfig;
 const imageMode: ParticleImageMode = 'image';
 const particle: ParticleAppearance = { image: [DEFAULT_PARTICLE_IMAGE, '/star.png'], imageMode };
-const props: ParticleEmitterProps = { config, width: '100%', height: '20rem', particle };
+const props: ParticleEmitterProps = { config, width: '100%', height: '20rem', particle,
+  maxCatchUpParticles: 1000, maxPoolSize: 500, onParticleBirth(event) { event.particle.id; } };
 createElement(ParticleEmitter, { ...props, ref: createRef<ParticleEmitterHandle>() });
 export function CustomAdapter(options: UseParticleEmitterOptions<View>) {
   const handle: ParticleEmitterHandle = useParticleEmitter(options);
-  handle.pause(); handle.resume(); handle.clean();
+  handle.play(); handle.pause(); handle.resume(); handle.stopEmission(); handle.isPlaying(); handle.clean();
   return null;
 }
 // @ts-expect-error The render prop has been removed.
@@ -72,6 +81,7 @@ const require = createRequire(import.meta.url);
 const cjs = require('particle-flux-react');
 const metadata = require('particle-flux-react/package.json');
 assert.equal(metadata.version, ${JSON.stringify(manifest.version)});
+assert.equal(require('particle-flux/package.json').version, '3.0.0');
 assert.equal(typeof window, 'undefined');
 for (const api of [esm, cjs]) {
   assert.deepEqual(Object.keys(api).sort(), ['DEFAULT_PARTICLE_IMAGE', 'ParticleEmitter', 'useParticleEmitter'].sort());

@@ -7,7 +7,7 @@ import { benchmarkConfig, useCanvasBenchmark } from './useCanvasBenchmark';
 import { PerformancePanel } from './PerformancePanel';
 import { ResponsiveExample } from './ResponsiveExample';
 
-const defaults = { interval: 40, wave: 3, max: 600, life: 1800, speed: 2.4, spread: 100, gravity: 0.06 };
+const defaults = { interval: 40, wave: 3, max: 600, life: 1800, speed: 144, spread: 100, gravity: 5.2 };
 type Settings = typeof defaults;
 type Phase = 'Работает' | 'Пауза' | 'Остановлен' | 'Отключён';
 
@@ -61,17 +61,19 @@ export function App() {
   }, [host, mounted, busy]);
 
   const config: ParticleEmitterConfig = {
-    emitterConfig: { spawnInterval: settings.interval, spawnParticlesPerWave: settings.wave, maxParticles: settings.max },
+    emitterConfig: { spawnInterval: settings.interval, particlesPerWave: settings.wave, maxParticles: settings.max },
     particleConfig: {
       lifeTime: { value: settings.life },
       spawnPosition: { x: origin.x * bounds.width, y: origin.y * bounds.height },
+      spawnShape: { shape: { type: 'Point', x: 0, y: 0 } },
       direction: { minAngle: -90 - settings.spread / 2, maxAngle: -90 + settings.spread / 2 },
-      speed: { timelapses: [{ time: 0, value: settings.speed }], randomRange: { min: 0.6, max: 1.3 } },
-      gravity: { timelapses: [{ time: 0, value: settings.gravity }] },
-      alpha: { timelapses: [{ time: 0, value: 1 }, { time: 65, value: 0.8 }, { time: 100, value: 0 }] },
-      scale: { timelapses: [{ time: 0, value: 1 }, { time: 100, value: 0.15 }] },
-      rotation: { timelapses: [{ time: 0, value: 0 }, { time: 100, value: 160 }] },
-      ...(canTint ? { color: { timelapses: [{ time: 0, value: color }, { time: 100, value: '#769dff' }] } } : {}),
+      speed: { keys: [{ lifePercent: 0, value: settings.speed * 0.6 }],
+        randomBetween: { keys: [{ lifePercent: 0, value: settings.speed * 1.3 }] } },
+      gravity: { keys: [{ lifePercent: 0, value: settings.gravity }] },
+      alpha: { keys: [{ lifePercent: 0, value: 1 }, { lifePercent: 65, value: 0.8 }, { lifePercent: 100, value: 0 }] },
+      scale: { keys: [{ lifePercent: 0, value: 1 }, { lifePercent: 100, value: 0.15 }] },
+      rotation: { keys: [{ lifePercent: 0, value: 0 }, { lifePercent: 100, value: 160 }] },
+      ...(canTint ? { color: { keys: [{ lifePercent: 0, value: color }, { lifePercent: 100, value: '#769dff' }] } } : {}),
     },
   };
 
@@ -80,7 +82,7 @@ export function App() {
     const sources = (typeof value === 'string' ? value.split(/\r?\n/) : value).map((url) => url.trim()).filter(Boolean);
     setImageURLs(sources); setDraftImageURL(sources.join('\n')); setFailedImages({});
   }
-  function command(action: keyof Pick<ParticleEmitterHandle, 'start' | 'pause' | 'resume' | 'stop' | 'restart' | 'clean' | 'emitWave'>, next?: Phase) {
+  function command(action: keyof Pick<ParticleEmitterHandle, 'play' | 'pause' | 'resume' | 'stop' | 'restart' | 'clean' | 'emitWave'>, next?: Phase) {
     emitter.current?.[action]();
     if (next) setPhase(next);
   }
@@ -117,7 +119,7 @@ export function App() {
             <div><span>FPS</span><strong className="fps-value" data-testid="fps-count">{frameStats?.fps.toFixed(1) ?? '—'}</strong></div>
             <div><span>КАДР, МС</span><strong data-testid="frame-ms">{frameStats?.averageMS.toFixed(2) ?? '—'}</strong></div></div>
           <div className="transport"><div className="primary-controls">
-            <button className="primary" disabled={!mounted || busy} onClick={() => command(phase === 'Пауза' ? 'resume' : 'start', 'Работает')}>{phase === 'Пауза' ? '▶ Продолжить' : '▶ Запустить'}</button>
+            <button className="primary" disabled={!mounted || busy} onClick={() => command(phase === 'Пауза' ? 'resume' : 'play', 'Работает')}>{phase === 'Пауза' ? '▶ Продолжить' : '▶ Запустить'}</button>
             <button disabled={!mounted || busy || phase !== 'Работает'} onClick={() => command('pause', 'Пауза')}>Ⅱ Пауза</button>
             <button disabled={!mounted || busy} onClick={() => command('stop', 'Остановлен')}>■ Стоп</button>
           </div><button disabled={!mounted || busy} onClick={() => command('restart', 'Работает')}>↻ Заново</button></div>
@@ -130,9 +132,9 @@ export function App() {
           </section>
           <section className="control-group"><h3><span>02</span> Движение</h3>
             <Slider label="Время жизни" value={settings.life} min={200} max={5000} step={100} unit=" мс" onChange={(v) => change('life', v)} />
-            <Slider label="Скорость" value={settings.speed} min={0} max={8} step={0.1} onChange={(v) => change('speed', v)} />
+            <Slider label="Скорость" value={settings.speed} min={0} max={480} step={6} unit=" пкс/с" onChange={(v) => change('speed', v)} />
             <Slider label="Разброс" value={settings.spread} min={0} max={360} step={5} unit="°" onChange={(v) => change('spread', v)} />
-            <Slider label="Гравитация" value={settings.gravity} min={0} max={1} step={0.01} onChange={(v) => change('gravity', v)} />
+            <Slider label="Гравитация" value={settings.gravity} min={0} max={100} step={1} unit=" пкс/с²" onChange={(v) => change('gravity', v)} />
           </section>
           <section className="control-group appearance"><h3><span>03</span> Внешний вид</h3>
             <form className="particle-image-controls" onSubmit={(event) => { event.preventDefault(); chooseImage(draftImageURL); }}>
@@ -155,7 +157,7 @@ export function App() {
         </aside>
       </div>
       <PerformancePanel benchmark={benchmark} width={bounds.width} height={bounds.height} onPreset={(count) => {
-        setSettings({ ...defaults, max: count, wave: Math.ceil(count / 20), interval: 50, life: 2000, speed: 0.6, spread: 360, gravity: 0 });
+        setSettings({ ...defaults, max: count, wave: Math.ceil(count / 20), interval: 50, life: 2000, speed: 36, spread: 360, gravity: 0 });
         setMounted(true); setSceneRevision((revision) => revision + 1);
       }} />
       <section className="lifecycle"><div><div className="eyebrow">LIFECYCLE CHECK</div><h2>Проверка очистки</h2><p>Очистка убирает активные частицы. Отключение удаляет поверхность и останавливает анимацию.</p></div>

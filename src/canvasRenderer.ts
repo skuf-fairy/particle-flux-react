@@ -21,6 +21,11 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, width: number, h
   const tickers = new Set<RenderTicker>();
   const sources = new Map<string, { lease: ParticleImageLease; refs: number }>();
   const stamps = new Map<string, HTMLCanvasElement>();
+  // Adjacent particles commonly share a sprite. Avoid serializing its URL and
+  // looking it up again for every particle (and again on every frame).
+  let lastStamp: { lease: ParticleImageLease; url: string; color: string; width: number; height: number;
+    ratio: number; canvas: HTMLCanvasElement } | undefined;
+  function clearStamps() { stamps.clear(); lastStamp = undefined; }
   let alive = true;
   function updateImageSize(view: ViewParticle, options: SingleParticleAppearance, lease?: ParticleImageLease) {
     if (!lease?.ready) return;
@@ -38,45 +43,70 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, width: number, h
     if (!alive) return;
     clear();
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    let lastAlpha = NaN;
+    let spriteTransform = false;
     for (const [view, { options, lease, mode }] of views) {
       if (!view.visible || view.destroyed) continue;
-      context.save();
-      context.translate(view.x, view.y); context.rotate(view.angle * Math.PI / 180);
-      context.scale(view.scale.x, view.scale.y); context.globalAlpha = view.alpha;
-      const color = cssColor(options.tint ?? view.tint);
+      // Canvas ignores invalid alpha assignments. Match the isolated state of
+      // save/restore rather than inheriting the preceding particle's opacity.
+      const alpha = view.alpha >= 0 && view.alpha <= 1 ? view.alpha : 1;
+      if (lastAlpha !== alpha) { context.globalAlpha = alpha; lastAlpha = alpha; }
+      // Replace five state/transform calls with one absolute transform. Keep the full
+      // transform path for rotated/scaled sprites and geometric particles.
+      const direct = lease?.ready && view.angle === 0 && view.scale.x === 1 && view.scale.y === 1;
+      if (direct) {
+        context.setTransform(ratio, 0, 0, ratio, view.x * ratio, view.y * ratio);
+        spriteTransform = true;
+      } else {
+        if (spriteTransform) { context.setTransform(ratio, 0, 0, ratio, 0, 0); spriteTransform = false; }
+        context.save();
+        context.translate(view.x, view.y); context.rotate(view.angle * Math.PI / 180);
+        context.scale(view.scale.x, view.scale.y);
+      }
       const w = view.width, h = view.height;
       if (lease?.ready) {
-        const scale = Math.min(w / (lease.image.naturalWidth || 1), h / (lease.image.naturalHeight || 1));
-        const dw = (lease.image.naturalWidth || 1) * scale, dh = (lease.image.naturalHeight || 1) * scale;
         if (mode === 'mask') {
-          const key = JSON.stringify([lease.url, color, w, h, ratio]);
-          let stamp = stamps.get(key);
+          const color = cssColor(options.tint ?? view.tint);
+          const cached = lastStamp;
+          let stamp = cached?.lease === lease && cached.url === lease.url && cached.color === color
+            && cached.width === w && cached.height === h && cached.ratio === ratio ? cached.canvas : undefined;
           if (!stamp) {
-            stamp = canvas.ownerDocument.createElement('canvas');
-            stamp.width = Math.max(1, Math.round(w * ratio)); stamp.height = Math.max(1, Math.round(h * ratio));
-            const ink = stamp.getContext('2d');
-            if (ink) {
-              ink.drawImage(lease.image, (w - dw) * ratio / 2, (h - dh) * ratio / 2, dw * ratio, dh * ratio);
-              ink.globalCompositeOperation = 'source-in'; ink.fillStyle = color;
-              ink.fillRect(0, 0, stamp.width, stamp.height);
+            const key = JSON.stringify([lease.url, color, w, h, ratio]);
+            stamp = stamps.get(key);
+            if (!stamp) {
+              const scale = Math.min(w / (lease.image.naturalWidth || 1), h / (lease.image.naturalHeight || 1));
+              const dw = (lease.image.naturalWidth || 1) * scale, dh = (lease.image.naturalHeight || 1) * scale;
+              stamp = canvas.ownerDocument.createElement('canvas');
+              stamp.width = Math.max(1, Math.round(w * ratio)); stamp.height = Math.max(1, Math.round(h * ratio));
+              const ink = stamp.getContext('2d');
+              if (ink) {
+                ink.drawImage(lease.image, (w - dw) * ratio / 2, (h - dh) * ratio / 2, dw * ratio, dh * ratio);
+                ink.globalCompositeOperation = 'source-in'; ink.fillStyle = color;
+                ink.fillRect(0, 0, stamp.width, stamp.height);
+              }
+              if (stamps.size >= 64) stamps.delete(stamps.keys().next().value!);
+              stamps.set(key, stamp);
             }
-            if (stamps.size >= 64) stamps.delete(stamps.keys().next().value!);
-            stamps.set(key, stamp);
+            lastStamp = { lease, url: lease.url, color, width: w, height: h, ratio, canvas: stamp };
           }
           context.drawImage(stamp, -w / 2, -h / 2, w, h);
-        } else context.drawImage(lease.image, -dw / 2, -dh / 2, dw, dh);
+        } else {
+          const scale = Math.min(w / (lease.image.naturalWidth || 1), h / (lease.image.naturalHeight || 1));
+          const dw = (lease.image.naturalWidth || 1) * scale, dh = (lease.image.naturalHeight || 1) * scale;
+          context.drawImage(lease.image, -dw / 2, -dh / 2, dw, dh);
+        }
       } else if (!lease) {
-        context.fillStyle = color;
+        context.fillStyle = cssColor(options.tint ?? view.tint);
         if (options.shape === 'square') context.fillRect(-w / 2, -h / 2, w, h);
         else { context.beginPath(); context.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); context.fill(); }
       }
-      context.restore();
+      if (!direct) context.restore();
     }
   }
   function resize(w: number, h: number, pixelRatio: number) {
     width = w; height = h; ratio = pixelRatio;
     canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
-    stamps.clear(); draw();
+    clearStamps(); draw();
   }
   resize(width, height, ratio);
   return {
@@ -87,7 +117,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, width: number, h
         const key = entry?.source;
         if (key) {
           const source = sources.get(key);
-          if (source && --source.refs === 0) { source.lease.release(); sources.delete(key); stamps.clear(); }
+          if (source && --source.refs === 0) { source.lease.release(); sources.delete(key); clearStamps(); }
         }
         views.delete(view);
       },
@@ -101,7 +131,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, width: number, h
         if (!source) {
           source = { refs: 0, lease: acquireParticleImage(canvas.ownerDocument, image.src, () => {
             for (const [view, entry] of views) updateImageSize(view, entry.options, entry.lease);
-            stamps.clear(); draw();
+            clearStamps(); draw();
           }) };
           sources.set(image.src, source);
         }
@@ -123,7 +153,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement, width: number, h
     destroy() {
       if (!alive) return;
       alive = false; tickers.forEach((ticker) => ticker.stop()); tickers.clear();
-      sources.forEach(({ lease }) => lease.release()); sources.clear(); views.clear(); stamps.clear(); clear();
+      sources.forEach(({ lease }) => lease.release()); sources.clear(); views.clear(); clearStamps(); clear();
     },
   };
 }

@@ -1,0 +1,156 @@
+{
+  "browser": "158.0.4370.45",
+  "calls": {
+    "setTransform": 135,
+    "clearRect": 68,
+    "save": 1340000,
+    "translate": 1340000,
+    "rotate": 1340000,
+    "scale": 1340000,
+    "drawImage": 1340000,
+    "restore": 1340000
+  },
+  "totalSamples": 3322,
+  "topFunctions": [
+    {
+      "name": "drawImage",
+      "url": "",
+      "line": 0,
+      "samples": 552,
+      "selfPercent": 16.616496086694763
+    },
+    {
+      "name": "CanvasRenderingContext2D.<computed>",
+      "url": "",
+      "line": 6,
+      "samples": 508,
+      "selfPercent": 15.291992775436483
+    },
+    {
+      "name": "m",
+      "url": "http://127.0.0.1:4173/assets/index-Cm-SGFCb.js",
+      "line": 9,
+      "samples": 500,
+      "selfPercent": 15.051173991571343
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "line": 0,
+      "samples": 433,
+      "selfPercent": 13.034316676700783
+    },
+    {
+      "name": "(program)",
+      "url": "",
+      "line": 0,
+      "samples": 405,
+      "selfPercent": 12.191450933172787
+    },
+    {
+      "name": "(idle)",
+      "url": "",
+      "line": 0,
+      "samples": 179,
+      "selfPercent": 5.38832028898254
+    },
+    {
+      "name": "save",
+      "url": "",
+      "line": 0,
+      "samples": 119,
+      "selfPercent": 3.5821794099939797
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "line": 0,
+      "samples": 90,
+      "selfPercent": 2.7092113184828417
+    },
+    {
+      "name": "m",
+      "url": "http://127.0.0.1:4173/assets/index-Cm-SGFCb.js",
+      "line": 9,
+      "samples": 79,
+      "selfPercent": 2.3780854906682722
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "line": 0,
+      "samples": 65,
+      "selfPercent": 1.9566526189042746
+    },
+    {
+      "name": "CanvasRenderingContext2D.<computed>",
+      "url": "",
+      "line": 6,
+      "samples": 64,
+      "selfPercent": 1.926550270921132
+    },
+    {
+      "name": "t",
+      "url": "http://127.0.0.1:4173/assets/index-Cm-SGFCb.js",
+      "line": 9,
+      "samples": 62,
+      "selfPercent": 1.8663455749548465
+    },
+    {
+      "name": "(garbage collector)",
+      "url": "",
+      "line": 0,
+      "samples": 56,
+      "selfPercent": 1.6857314870559903
+    },
+    {
+      "name": "translate",
+      "url": "",
+      "line": 0,
+      "samples": 50,
+      "selfPercent": 1.5051173991571343
+    },
+    {
+      "name": "save",
+      "url": "",
+      "line": 0,
+      "samples": 29,
+      "selfPercent": 0.8729680915111379
+    },
+    {
+      "name": "scale",
+      "url": "",
+      "line": 0,
+      "samples": 27,
+      "selfPercent": 0.8127633955448526
+    },
+    {
+      "name": "f",
+      "url": "http://127.0.0.1:4173/assets/index-Cm-SGFCb.js",
+      "line": 9,
+      "samples": 20,
+      "selfPercent": 0.6020469596628537
+    },
+    {
+      "name": "rotate",
+      "url": "",
+      "line": 0,
+      "samples": 19,
+      "selfPercent": 0.571944611679711
+    },
+    {
+      "name": "update",
+      "url": "http://127.0.0.1:4173/assets/index-Cm-SGFCb.js",
+      "line": 9,
+      "samples": 9,
+      "selfPercent": 0.27092113184828415
+    },
+    {
+      "name": "t",
+      "url": "http://127.0.0.1:4173/assets/index-Cm-SGFCb.js",
+      "line": 9,
+      "samples": 7,
+      "selfPercent": 0.2107164358819988
+    }
+  ]
+}

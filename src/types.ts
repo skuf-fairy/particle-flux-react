@@ -9,8 +9,12 @@ export interface EmitterOptions {
   seed?: ExtraOptions['seed'];
   random?: ExtraOptions['random'];
   maxCatchUpWaves?: number;
+  maxCatchUpParticles?: ExtraOptions['maxCatchUpParticles'];
+  maxPoolSize?: ExtraOptions['maxPoolSize'];
   onStartEmit?: () => void;
   onStopEmit?: () => void;
+  onParticleBirth?: ExtraOptions['onParticleBirth'];
+  onParticleDeath?: ExtraOptions['onParticleDeath'];
 }
 
 export interface UseParticleEmitterOptions<View extends ViewParticle = ViewParticle> extends EmitterOptions {
@@ -45,16 +49,23 @@ export interface ParticleEmitterProps extends EmitterOptions {
   viewFactory?: never;
 }
 
-/** Stable controller. Commands are harmless before setup and after cleanup. */
+/** Stable controller. Component refs queue commands until Canvas setup;
+ * hook commands before setup and all commands after cleanup are harmless no-ops. */
 export interface ParticleEmitterHandle {
+  play(): void;
+  /** @deprecated Use play(). */
   start(): void;
   pause(): void;
   resume(): void;
   stop(): void;
+  /** Stop scheduled births and let existing particles finish. */
+  stopEmission(): void;
   restart(): void;
   emitOnce(count?: number): void;
   emitWave(): void;
   clean(): void;
   getParticlesCount(): number;
+  isPlaying(): boolean;
+  /** @deprecated Use isPlaying(); this reports playback, including draining particles. */
   isEmitActive(): boolean;
 }

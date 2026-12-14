@@ -1,4 +1,4 @@
-import { createRef, StrictMode } from 'react';
+import { createRef, StrictMode, useEffect } from 'react';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ParticleEmitter as CoreEmitter } from 'particle-flux';
@@ -43,13 +43,60 @@ const options: ParticleEmitterProps = {
     particleConfig: {
       lifeTime: { value: 1000 }, spawnPosition: { x: 40, y: 80 }, direction: { angle: 0 },
       spawnShape: { shape: { type: 'Point', x: 0, y: 0 } },
-      speed: { timelapses: [{ time: 0, value: 2 }] },
-      color: { timelapses: [{ time: 0, value: '#ff0080' }] },
+      speed: { keys: [{ lifePercent: 0, value: 120 }] },
+      color: { keys: [{ lifePercent: 0, value: '#ff0080' }] },
     },
   },
 };
 
 describe('Canvas component', () => {
+  it.each([false, true])('executes a parent mount-effect burst (StrictMode=%s)', (strict) => {
+    const ref = createRef<ParticleEmitterHandle>();
+    function Consumer() {
+      useEffect(() => { ref.current?.emitOnce(12); ref.current?.pause(); }, []);
+      return <ParticleEmitter {...options} ref={ref}
+        config={{ ...options.config, emitterConfig: { autoStart: false } }} />;
+    }
+    const { unmount } = render(strict ? <StrictMode><Consumer /></StrictMode> : <Consumer />);
+    expect(ref.current!.getParticlesCount()).toBe(12);
+    expect(frames.size).toBe(0);
+    const saved = ref.current!;
+    unmount();
+    saved.emitOnce(12);
+    expect(saved.getParticlesCount()).toBe(0);
+    expect(frames.size).toBe(0);
+  });
+
+  it.each([false, true])('preserves callback-ref command order without replaying on seed changes (StrictMode=%s)', (strict) => {
+    const ref = createRef<ParticleEmitterHandle>();
+    const callback = (handle: ParticleEmitterHandle | null) => {
+      ref.current = handle;
+      if (!handle) return;
+      handle.emitOnce(2); handle.clean(); handle.emitOnce(3); handle.pause();
+    };
+    const scene = (seed: number) => <ParticleEmitter {...options} seed={seed} ref={callback}
+      config={{ ...options.config, emitterConfig: { autoStart: false } }} />;
+    const { rerender } = render(strict ? <StrictMode>{scene(1)}</StrictMode> : scene(1));
+    const saved = ref.current!;
+    expect(saved.getParticlesCount()).toBe(3);
+    expect(frames.size).toBe(0);
+    rerender(strict ? <StrictMode>{scene(2)}</StrictMode> : scene(2));
+    expect(ref.current).toBe(saved);
+    expect(saved.getParticlesCount()).toBe(0);
+  });
+
+  it('cleans the emitter if a queued birth callback throws during setup', () => {
+    function Consumer() {
+      const ref = createRef<ParticleEmitterHandle>();
+      useEffect(() => { ref.current?.emitOnce(); }, []);
+      return <ParticleEmitter {...options} ref={ref}
+        config={{ ...options.config, emitterConfig: { autoStart: false } }}
+        onParticleBirth={() => { throw new Error('queued birth failed'); }} />;
+    }
+    expect(() => render(<Consumer />)).toThrow('queued birth failed');
+    expect(frames.size).toBe(0);
+  });
+
   it('runs Canvas in StrictMode with one RAF and cleans up on unmount', () => {
     const ref = createRef<ParticleEmitterHandle>();
     const { container, unmount } = render(<StrictMode><ParticleEmitter {...options} ref={ref} /></StrictMode>);
@@ -120,9 +167,9 @@ describe('Canvas component', () => {
 
   it('draws square particles with transform, alpha and numeric tint', () => {
     const config = { emitterConfig: { spawnInterval: 100 }, particleConfig: {
-      alpha: { timelapses: [{ time: 0, value: 0.3 }] },
-      rotation: { timelapses: [{ time: 0, value: 90 }] },
-      scale: { timelapses: [{ time: 0, value: 2 }] },
+      alpha: { keys: [{ lifePercent: 0, value: 0.3 }] },
+      rotation: { keys: [{ lifePercent: 0, value: 90 }] },
+      scale: { keys: [{ lifePercent: 0, value: 2 }] },
     } };
     render(<ParticleEmitter config={config} particle={{ shape: 'square', width: 12, height: 6, tint: 0x00ff80 }} />);
     expect(context.rotate).toHaveBeenCalledWith(Math.PI / 2);

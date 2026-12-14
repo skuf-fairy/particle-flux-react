@@ -31,13 +31,13 @@ export interface BenchmarkSettings {
 /** Fixed population, fixed Canvas scene; no particles die during a run. */
 export function benchmarkConfig(run: BenchmarkRun): ParticleEmitterConfig {
   return {
-    emitterConfig: { spawnInterval: 1e9, spawnParticlesPerWave: run.count, maxParticles: run.count },
+    emitterConfig: { spawnInterval: 1e9, particlesPerWave: run.count, maxParticles: run.count },
     particleConfig: {
       lifeTime: { value: Infinity },
       spawnPosition: { x: run.width * 0.3, y: run.height * 0.3 },
       spawnShape: { shape: { type: 'Rectangle', x: 0, y: 0, width: run.width * 0.4, height: run.height * 0.4 } },
       direction: { minAngle: 0, maxAngle: 360 },
-      speed: { timelapses: [{ time: 0, value: 0.2 }] },
+      speed: { keys: [{ lifePercent: 0, value: 12 }] },
     },
   };
 }
@@ -79,7 +79,7 @@ export function useCanvasBenchmark(
     const tick = (time: number) => {
       if (!isCurrent()) return;
       const emitter = controller.current;
-      if (emitter?.isEmitActive() && emitter.getParticlesCount() === run.count) {
+      if (emitter?.isPlaying() && emitter.getParticlesCount() === run.count) {
         if (warmupStart === null) {
           warmupStart = time; setPhase('warmup');
           setPopulation({ active: emitter.getParticlesCount(), nodes: host.querySelectorAll('*').length });

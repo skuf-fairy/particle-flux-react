@@ -1,0 +1,122 @@
+[
+  {
+    "ratio": 1,
+    "stage": "initial",
+    "changedChannels": 0,
+    "totalChannels": 307200,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1,
+    "stage": "recolor",
+    "changedChannels": 0,
+    "totalChannels": 307200,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1,
+    "stage": "resize",
+    "changedChannels": 0,
+    "totalChannels": 480000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1,
+    "stage": "hidden",
+    "changedChannels": 0,
+    "totalChannels": 480000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1,
+    "stage": "removed",
+    "changedChannels": 0,
+    "totalChannels": 480000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1.5,
+    "stage": "initial",
+    "changedChannels": 0,
+    "totalChannels": 691200,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1.5,
+    "stage": "recolor",
+    "changedChannels": 0,
+    "totalChannels": 691200,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1.5,
+    "stage": "resize",
+    "changedChannels": 0,
+    "totalChannels": 1080000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1.5,
+    "stage": "hidden",
+    "changedChannels": 0,
+    "totalChannels": 1080000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 1.5,
+    "stage": "removed",
+    "changedChannels": 0,
+    "totalChannels": 1080000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 2,
+    "stage": "initial",
+    "changedChannels": 0,
+    "totalChannels": 1228800,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 2,
+    "stage": "recolor",
+    "changedChannels": 0,
+    "totalChannels": 1228800,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 2,
+    "stage": "resize",
+    "changedChannels": 0,
+    "totalChannels": 1920000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 2,
+    "stage": "hidden",
+    "changedChannels": 0,
+    "totalChannels": 1920000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  },
+  {
+    "ratio": 2,
+    "stage": "removed",
+    "changedChannels": 0,
+    "totalChannels": 1920000,
+    "maxDifference": 0,
+    "maxPremultipliedDifference": 0
+  }
+]

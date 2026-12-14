@@ -8,7 +8,13 @@ React-библиотека для эмиттера частиц [particle-flux](
 npm install particle-flux-react
 ```
 
-Требуется React 18 или 19. Ядро `particle-flux@2.0.0` устанавливается автоматически. Для TypeScript установите `@types/react`, соответствующий вашей версии React.
+Требуется React 18 или 19. Ядро `particle-flux@3.0.0` устанавливается автоматически. Для TypeScript установите `@types/react`, соответствующий вашей версии React. Ядро собрано для ES2022; среда выполнения должна поддерживать его JavaScript и `AggregateError`.
+
+Исторические результаты сравнения производительности ядра и Canvas-демо: [2.0.0 → 2.1.0](benchmarks/README.md). Эти замеры не описывают производительность 3.0.0.
+
+[Сравнение 2.1.0 → 3.0.0 на 10 000–20 000 частиц](benchmarks/2.1.0-vs-3.0.0.md): новые парные замеры ядра и FPS с текущим Canvas-рендерером.
+
+[Оптимизация Canvas-рендерера](benchmarks/canvas-optimization.md): замеры FPS на 10 000–20 000 частиц, профилирование и проверка совпадения изображения.
 
 ## Компонент
 
@@ -27,12 +33,13 @@ export function Effect() {
       seed={42}
       particle={{ image: ['/star.png', '/heart.png'] }}
       config={{
-        emitterConfig: { spawnInterval: 40, spawnParticlesPerWave: 3, maxParticles: 600 },
+        emitterConfig: { spawnInterval: 40, particlesPerWave: 3, maxParticles: 600 },
         particleConfig: {
           lifeTime: { value: 1800 },
           spawnPosition: { x: 200, y: 250 },
+          spawnShape: { shape: { type: 'Point', x: 0, y: 0 } },
           direction: { minAngle: -120, maxAngle: -60 },
-          speed: { timelapses: [{ time: 0, value: 2 }] },
+          speed: { keys: [{ lifePercent: 0, value: 120 }] },
         },
       }}
     />
@@ -54,8 +61,9 @@ export function Effect() {
 | `pixelRatio` | Положительное число; по умолчанию DPR окна поверхности |
 | `particle` | Изображение, размеры и окраска частицы |
 | `paused` | Приостанавливает эмиттер при монтировании и при изменении значения |
-| `seed`, `random`, `maxCatchUpWaves` | Параметры ядра |
+| `seed`, `random`, `maxCatchUpWaves`, `maxCatchUpParticles`, `maxPoolSize` | Параметры ядра; их изменение пересоздаёт симуляцию |
 | `onStartEmit`, `onStopEmit` | Актуальные callbacks запуска и остановки |
+| `onParticleBirth`, `onParticleDeath` | События с неизменяемыми снимками рождения и удаления частиц |
 | `className`, `style` | CSS-класс и стили внешнего контейнера |
 
 ### Изображения
@@ -92,22 +100,73 @@ PNG, WebP, SVG и другие форматы изображений подде�
 
 Стабильный `ParticleEmitterHandle` доступен через ref компонента или как результат хука:
 
+Ref компонента доступен при commit, до первоначальных effects родителя. Команды из `useEffect(() => ref.current?.emitOnce(12), [])` и callback ref сохраняются в очереди до готовности Canvas и ядра, затем выполняются по порядку. В StrictMode первоначальные команды применяются и к повторно созданной симуляции; изменение seed или других props не повторяет их. До инициализации `getParticlesCount()` возвращает `0`, а `isPlaying()` — `false`. При размонтировании очередь удаляется, сохранённый handle становится безопасным no-op. Хук `useParticleEmitter` инициализирует ядро в собственном effect; команды из последующих `useEffect` этого компонента выполняются сразу.
+
 | Метод | Действие |
 | --- | --- |
-| `start()` | Запустить эмиссию |
+| `play()` | Запустить симуляцию; продолжить, если она приостановлена |
 | `pause()`, `resume()` | Приостановить и продолжить симуляцию |
-| `stop()` | Остановить эмиттер по правилам ядра |
+| `stop()` | Остановить симуляцию и удалить активные частицы |
+| `stopEmission()` | Прекратить плановую эмиссию, дать существующим частицам завершиться |
 | `restart()` | Перезапустить эмиттер и последовательность seed |
 | `emitOnce(count?)`, `emitWave()` | Выпустить частицы вручную |
 | `clean()` | Убрать активные частицы, сохранив пул для повторного использования |
 | `getParticlesCount()` | Число активных частиц |
-| `isEmitActive()` | Активна ли эмиссия |
+| `isPlaying()` | Работает ли симуляция, в том числе после `stopEmission()` до завершения частиц |
 
-Изменения конфигурации и внешнего вида применяются без пересоздания эмиттера. Уже выпущенные частицы завершают свой жизненный цикл с прежними параметрами; новые получают актуальные настройки. Эквивалентные inline-массивы URL сохраняют пул. Изменение `seed`, `random`, `maxCatchUpWaves` пересоздаёт симуляцию; handle остаётся стабильным.
+Изменения конфигурации и внешнего вида применяются без пересоздания эмиттера. Уже выпущенные частицы завершают свой жизненный цикл с прежними параметрами; новые получают актуальные настройки. Эквивалентные inline-массивы URL сохраняют пул. Изменение `seed`, `random`, `maxCatchUpWaves`, `maxCatchUpParticles`, `maxPoolSize` пересоздаёт симуляцию; handle остаётся стабильным.
+
+`start()` и `isEmitActive()` сохранены как устаревшие псевдонимы `play()` и `isPlaying()`. `resume()` продолжает только приостановленную симуляцию; для запуска остановленной используйте `play()`.
+
+Замена функции `onParticleBirth` или `onParticleDeath` использует актуальный callback без перезапуска. Включение или отключение подписки (переход между функцией и `undefined`) пересоздаёт симуляцию. Без подписчиков ядро не создаёт снимки для этих событий. `maxPoolSize` ограничивает число скрытых объектов в пуле (по умолчанию 10 000), `maxCatchUpParticles` — попытки планового рождения за одно обновление (по умолчанию 10 000).
 
 `paused` применяется при инициализации и изменении значения; императивные команды могут его переопределять до следующего изменения prop. `config.emitterConfig.autoStart: false` отключает первоначальный запуск. Изменение `autoStart` после монтирования не является командой запуска.
 
 При размонтировании останавливается RAF, отключаются observers и listeners, уничтожаются активные и pooled views, освобождаются изображения и очищается Canvas. В StrictMode повторный setup/cleanup не оставляет лишних циклов. Сохранённый handle безопасен после размонтирования. При SSR создаётся пустая разметка контейнера и Canvas; ядро и браузерные ресурсы инициализируются только в effect.
+
+## Next.js App Router
+
+ESM- и CJS-сборки пакета содержат директиву `'use client'`. `ParticleEmitter` можно импортировать прямо в Server Component и передавать ему сериализуемые props: конфигурацию, размеры, seed и внешний вид. При SSR возвращается пустой контейнер с Canvas; симуляция и отрисовка запускаются после гидратации. Отключать SSR через `dynamic(..., { ssr: false })` не требуется.
+
+Для `ref`, событий и React effects создайте Client Component. Ref и обычные callback-функции не передаются через границу Server → Client:
+
+```tsx
+// app/effect.tsx
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { ParticleEmitter } from 'particle-flux-react';
+import type { ParticleEmitterHandle } from 'particle-flux-react';
+
+export default function Effect() {
+  const ref = useRef<ParticleEmitterHandle>(null);
+  useEffect(() => { ref.current?.emitOnce(12); }, []);
+
+  return <ParticleEmitter ref={ref} width={400} height={240} seed={42}
+    config={{
+      emitterConfig: { autoStart: false },
+      particleConfig: {
+        lifeTime: { value: 1000 },
+        spawnShape: { shape: { type: 'Point', x: 200, y: 180 } },
+        direction: { minAngle: -120, maxAngle: -60 },
+        speed: { keys: [{ lifePercent: 0, value: 120 }] },
+      },
+    }} />;
+}
+```
+
+```tsx
+// app/page.tsx — Server Component
+import Effect from './effect';
+
+export default function Page() {
+  return <Effect />;
+}
+```
+
+Команды из первоначального `useEffect` или callback ref сохраняются до готовности ядра. При уходе со страницы App Router освобождает ресурсы компонента; при возвращении новый экземпляр запускает первоначальный эффект заново.
+
+`npm run test:next` устанавливает настоящий npm-архив библиотеки в отдельное приложение Next.js 16.5.1 с React 19.3.1 в `.artifacts/next-consumer`. Проверка выполняет production build (Turbopack) и по 10 браузерных сценариев в production и dev/StrictMode: Server Component import, статический HTML без JavaScript, динамический SSR, гидратация, три способа запуска через ref, unmount и клиентская навигация. Логи, HTML, скриншоты и JSON-отчёт находятся в `.artifacts/next-review`. Инструкции: [Next.js sandbox](sandbox/next-app/README.md).
 
 ## Свой адаптер: useParticleEmitter
 
@@ -166,7 +225,24 @@ npm pack --dry-run
 
 `npm run check` проверяет TypeScript библиотеки, тестов и демо, затем запускает тесты и собирает ESM, CJS и объявления типов. Тесты покрывают универсальный хук, Canvas, обновления props, ref, StrictMode, SSR, изображения, CSS-размеры и benchmark. React 18 и 19 указаны как peer dependencies.
 
-Ядро устанавливается из npm с фиксированной версией: `"particle-flux": "2.0.0"`. Соседний локальный проект для установки и сборки не требуется. Лицензия сохранена как `UNLICENSED`; открытая лицензия проекту не назначена.
+Ядро устанавливается из npm с фиксированной версией: `"particle-flux": "3.0.0"`. Соседний локальный проект для установки и сборки не требуется. Лицензия сохранена как `UNLICENSED`; открытая лицензия проекту не назначена.
+
+## Переход на particle-flux 3.0.0
+
+Конфигурация передаётся ядру в новом формате без преобразования старых полей:
+
+| Раньше | Теперь |
+| --- | --- |
+| `spawnParticlesPerWave` | `particlesPerWave` |
+| `spawnChance` | `particleSpawnChance` |
+| `spawnTime` | `emissionDuration` |
+| `spawnTimeout` | `startDelay` |
+| `timelapses: [{ time, value }]` | `keys: [{ lifePercent, value }]` |
+| `randomMultiplier` | Две предварительно масштабированные кривые: `keys` и `randomBetween.keys` |
+
+`lifePercent` задаётся от 0 до 100. Скорость измеряется в пикселях в секунду, гравитация — в пикселях в секунду за секунду. Для сохранения прежней скорости умножьте значения на 60. При постоянной прежней скорости эквивалентная гравитация равна `oldGravity * oldSpeed * 36`; для меняющейся скорости общего точного преобразования нет. Демо использует новые единицы и случайную скорость между двумя кривыми. Для проверки конфигурационных литералов используйте `satisfies ParticleEmitterConfig`.
+
+У пользовательского `ITicker` callback теперь принимает только `deltaMS`. Встроенный Canvas-ticker обновляет симуляцию и рисует в одном RAF. `seed` воспроизводит результат в пределах версии ядра; прежние последовательности 2.x не гарантируются.
 
 ## Проверка и публикация пакета
 
